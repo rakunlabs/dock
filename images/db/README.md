@@ -4,7 +4,7 @@ Base image with unixODBC and ODBC drivers, used by
 [dataport](https://github.com/rakunlabs/dataport).
 
 ```sh
-docker pull ghcr.io/rakunlabs/dock/db/multi:v0.2.0
+docker pull ghcr.io/rakunlabs/dock/db/multi:v0.3.0
 ```
 
 Drivers registered in `/etc/odbcinst.ini`:
@@ -28,7 +28,7 @@ Get `actian-client-<version>-linux-ingbuild-x86_64.tgz` from
 [Actian ESD](https://esd.actian.com/) and put it next to this Dockerfile:
 
 ```dockerfile
-FROM debian:13.7-slim AS actian
+FROM debian:13.8-slim AS actian
 
 # The installer calls sudo
 RUN apt-get update && apt-get install --no-install-recommends -y sudo
@@ -41,7 +41,7 @@ RUN tar -xzf /tmp/actian-client-*.tgz -C /tmp && \
     lib/iijdbc.jar lib/edbc.jar lib/JdbcInfo.class lib/libx100.so.0
 
 # or ghcr.io/rakunlabs/dataport:<tag>
-FROM ghcr.io/rakunlabs/dock/db/multi:v0.2.0
+FROM ghcr.io/rakunlabs/dock/db/multi:v0.3.0
 
 USER root
 

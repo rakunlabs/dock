@@ -1,4 +1,4 @@
-FROM debian:13.7-slim AS download
+FROM debian:13.8-slim AS download
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     ca-certificates curl
@@ -9,7 +9,7 @@ RUN curl -fsSL https://packages.microsoft.com/config/debian/13/packages-microsof
 # IBM DB2 CLI/ODBC driver
 RUN curl -fsSL https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz | tar -xz -C /
 
-FROM debian:13.7-slim
+FROM debian:13.8-slim
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     ca-certificates tzdata unixodbc odbcinst libxml2 \
