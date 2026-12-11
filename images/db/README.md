@@ -22,44 +22,52 @@ Use them in a connection string, e.g. `Driver={DB2};Hostname=db2;Port=50000;Data
 
 The Actian Client (Ingres ODBC driver) is not part of this image, as its
 license does not allow redistribution. If you have an Actian license, add it
-in your own image on top of this one (or on top of `ghcr.io/rakunlabs/dataport`).
+in your own image on top of `ghcr.io/rakunlabs/dataport` (or on top of this one,
+without the `USER` lines).
 
-Get `actian-client-<version>-linux-ingbuild-x86_64.tgz` from
-[Actian ESD](https://esd.actian.com/) and put it next to this Dockerfile:
+Put the installed Actian Client as `ingres/ingres.tar.gz` (it unpacks to
+`ingres/...`, the `$II_SYSTEM/ingres` tree) next to this Dockerfile, with the
+driver template `ingres/ingres.driver.template`:
+
+```ini
+[Ingres]
+Driver=/driver/ingres/lib/libiiodbcdriver.1.so
+DriverODBCVer=3.50
+DriverReadOnly=N
+DriverType=Ingres
+Vendor=Actian Corporation
+DontDlClose=1
+```
 
 ```dockerfile
-FROM debian:13.8-slim AS actian
-
-# The installer calls sudo
-RUN apt-get update && apt-get install --no-install-recommends -y sudo
-
-COPY actian-client-*-linux-ingbuild-x86_64.tgz /tmp/
-RUN tar -xzf /tmp/actian-client-*.tgz -C /tmp && \
-    /tmp/actian-client-*/client_install.sh -express -user root XZ /opt/actian && \
-    cd /opt/actian/ingres && \
-    rm -rf demo bin install utility sig files/name files/rcfiles files/ocf \
-    lib/iijdbc.jar lib/edbc.jar lib/JdbcInfo.class lib/libx100.so.0
-
-# or ghcr.io/rakunlabs/dataport:<tag>
-FROM ghcr.io/rakunlabs/dock/db/multi:v0.3.0
+FROM ghcr.io/rakunlabs/dataport:v0.5.0
 
 USER root
 
-COPY --from=actian /opt/actian /opt/actian
+ADD ingres/ingres.tar.gz /driver/
+COPY ingres/ingres.driver.template /driver/ingres.driver.template
 
-ENV II_SYSTEM=/opt/actian \
+# required by Ingres ODBC
+ENV II_SYSTEM=/driver \
     II_ODBC_WCHAR_SIZE=2 \
-    LD_LIBRARY_PATH=/opt/actian/ingres/lib:$LD_LIBRARY_PATH
+    LD_LIBRARY_PATH=/driver/ingres/lib:$LD_LIBRARY_PATH
 
-RUN printf '[Ingres]\nDriver=/opt/actian/ingres/lib/libiiodbcdriver.1.so\nDriverODBCVer=3.50\nDriverReadOnly=N\nDriverType=Ingres\nVendor=Actian Corporation\nDontDlClose=1\n' > /tmp/ingres.template && \
-    odbcinst -i -d -f /tmp/ingres.template && rm /tmp/ingres.template
+# register the Ingres driver in /etc/odbcinst.ini
+RUN odbcinst -i -d -f /driver/ingres.driver.template
 
-# for the dataport image, switch back to its user
-# USER dataport
+USER dataport
 ```
 
+The image is x86_64 only, so set the platform when building on ARM (e.g. Apple Silicon):
+
 ```sh
-docker build -t my/db-multi-ingres .
+docker build --platform linux/amd64 -t my/dataport-ingres .
+```
+
+Check that the driver is registered:
+
+```sh
+docker run --rm --platform linux/amd64 --entrypoint odbcinst my/dataport-ingres -q -d
 ```
 
 Connect with `Driver={Ingres};Server=<host>;Port=II7;Database=<db>`
